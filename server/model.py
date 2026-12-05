@@ -27,6 +27,13 @@ class Exercise(db.Model):
         'workout_exercises', 'workout',
         creator=lambda w: WorkoutExercise(workout=w))
 
+    # Model validation
+    @validates('name')
+    def validate_name(self, key, value):
+        if not value or not value.strip():
+            raise ValueError('Exercise name cannot be blank.')
+        return value.strip()
+
 
 class Workout(db.Model):
     __tablename__ = 'workouts'
@@ -47,6 +54,13 @@ class Workout(db.Model):
     exercises = association_proxy(
         'workout_exercises', 'exercise',
         creator=lambda e: WorkoutExercise(exercise=e))
+
+    # Model validation
+    @validates('duration_minutes')
+    def validate_duration(self, key, value):
+        if not isinstance(value, int) or value <= 0:
+            raise ValueError('duration_minutes must be a positive integer.')
+        return value
 
 
 class WorkoutExercise(db.Model):
@@ -72,3 +86,10 @@ class WorkoutExercise(db.Model):
     # Relationships
     workout = db.relationship('Workout', back_populates='workout_exercises')
     exercise = db.relationship('Exercise', back_populates='workout_exercises')
+
+    # Model validation
+    @validates('reps', 'sets', 'duration_seconds')
+    def validate_positive(self, key, value):
+        if value is not None and value <= 0:
+            raise ValueError(f'{key} must be positive.')
+        return value
