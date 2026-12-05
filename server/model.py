@@ -14,6 +14,14 @@ class Exercise(db.Model):
     category = db.Column(db.String, nullable=False)
     equipment_needed = db.Column(db.Boolean, nullable=False, default=False)
 
+    # Relationships
+    workout_exercises = db.relationship(
+        'WorkoutExercise', back_populates='exercise',
+        cascade='all, delete-orphan')
+    workouts = association_proxy(
+        'workout_exercises', 'workout',
+        creator=lambda w: WorkoutExercise(workout=w))
+
 
 class Workout(db.Model):
     __tablename__ = 'workouts'
@@ -21,7 +29,15 @@ class Workout(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     date = db.Column(db.Date, nullable=False)
     duration_minutes = db.Column(db.Integer, nullable=False)
-    notes = db.Column(db.Text) 
+    notes = db.Column(db.Text)
+
+    # Relationships
+    workout_exercises = db.relationship(
+        'WorkoutExercise', back_populates='workout',
+        cascade='all, delete-orphan')
+    exercises = association_proxy(
+        'workout_exercises', 'exercise',
+        creator=lambda e: WorkoutExercise(exercise=e))
 
 
 class WorkoutExercise(db.Model):
@@ -32,4 +48,8 @@ class WorkoutExercise(db.Model):
     exercise_id = db.Column(db.Integer, db.ForeignKey('exercises.id'), nullable=False)
     reps = db.Column(db.Integer)
     sets = db.Column(db.Integer)
-    duration_seconds = db.Column(db.Integer)   
+    duration_seconds = db.Column(db.Integer)
+
+    # Relationships
+    workout = db.relationship('Workout', back_populates='workout_exercises')
+    exercise = db.relationship('Exercise', back_populates='workout_exercises')
