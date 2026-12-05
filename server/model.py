@@ -9,6 +9,11 @@ db = SQLAlchemy()
 class Exercise(db.Model):
     __tablename__ = 'exercises'
 
+    __table_args__ = (
+        UniqueConstraint('name', name='uq_exercise_name'),
+        CheckConstraint("length(trim(name)) > 0", name='ck_exercise_name_not_blank'),
+    )
+
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String, nullable=False)
     category = db.Column(db.String, nullable=False)
@@ -26,6 +31,10 @@ class Exercise(db.Model):
 class Workout(db.Model):
     __tablename__ = 'workouts'
 
+    __table_args__ = (
+        CheckConstraint('duration_minutes > 0', name='ck_workout_duration_positive'),
+    )
+
     id = db.Column(db.Integer, primary_key=True)
     date = db.Column(db.Date, nullable=False)
     duration_minutes = db.Column(db.Integer, nullable=False)
@@ -42,6 +51,16 @@ class Workout(db.Model):
 
 class WorkoutExercise(db.Model):
     __tablename__ = 'workout_exercises'
+
+    __table_args__ = (
+        UniqueConstraint('workout_id', 'exercise_id', name='uq_workout_exercise'),
+        CheckConstraint('reps IS NULL OR reps > 0', name='ck_reps_positive'),
+        CheckConstraint('sets IS NULL OR sets > 0', name='ck_sets_positive'),
+        CheckConstraint('duration_seconds IS NULL OR duration_seconds > 0',
+                        name='ck_duration_positive'),
+        CheckConstraint('reps IS NOT NULL OR duration_seconds IS NOT NULL',
+                        name='ck_reps_or_duration'),
+    )
 
     id = db.Column(db.Integer, primary_key=True)
     workout_id = db.Column(db.Integer, db.ForeignKey('workouts.id'), nullable=False)
