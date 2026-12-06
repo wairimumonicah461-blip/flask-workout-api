@@ -100,3 +100,31 @@ def delete_exercise(id):
     db.session.delete(exercise)
     db.session.commit()
     return "", 204
+
+
+# --- WorkoutExercise Join Endpoint ---
+
+@api.post("/workouts/<int:workout_id>/exercises/<int:exercise_id>/workout_exercises")
+def add_exercise_to_workout(workout_id, exercise_id):
+    workout = db.session.get(Workout, workout_id)
+    if not workout:
+        return jsonify({"error": f"Workout {workout_id} not found."}), 404
+
+    exercise = db.session.get(Exercise, exercise_id)
+    if not exercise:
+        return jsonify({"error": f"Exercise {exercise_id} not found."}), 404
+
+    data = workout_exercise_schema.load(get_json())
+    link = WorkoutExercise(
+        workout_id=workout.id,
+        exercise_id=exercise.id,
+        **data,
+    )
+    db.session.add(link)
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        return jsonify({"error": "This exercise is already added to this workout."}), 409
+
+    return jsonify(workout_exercise_detail_schema.dump(link)), 201
