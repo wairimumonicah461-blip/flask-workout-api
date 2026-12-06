@@ -22,3 +22,40 @@ def get_json():
     if not isinstance(data, dict):
         raise ValidationError("Request body must be a JSON object.")
     return data
+
+
+# --- Workouts Endpoints ---
+
+@api.get("/workouts")
+def get_workouts():
+    workouts = db.session.scalars(
+        db.select(Workout).order_by(Workout.date.desc(), Workout.id.desc())
+    ).all()
+    return jsonify(workouts_schema.dump(workouts)), 200
+
+
+@api.get("/workouts/<int:id>")
+def get_workout(id):
+    workout = db.session.get(Workout, id)
+    if not workout:
+        return jsonify({"error": f"Workout {id} not found."}), 404
+    return jsonify(workout_detail_schema.dump(workout)), 200
+
+
+@api.post("/workouts")
+def create_workout():
+    data = workout_schema.load(get_json())
+    workout = Workout(**data)
+    db.session.add(workout)
+    db.session.commit()
+    return jsonify(workout_schema.dump(workout)), 201
+
+
+@api.delete("/workouts/<int:id>")
+def delete_workout(id):
+    workout = db.session.get(Workout, id)
+    if not workout:
+        return jsonify({"error": f"Workout {id} not found."}), 404
+    db.session.delete(workout)
+    db.session.commit()
+    return "", 204
