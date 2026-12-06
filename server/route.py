@@ -59,3 +59,44 @@ def delete_workout(id):
     db.session.delete(workout)
     db.session.commit()
     return "", 204
+
+
+# --- Exercises Endpoints ---
+
+@api.get("/exercises")
+def get_exercises():
+    exercises = db.session.scalars(
+        db.select(Exercise).order_by(Exercise.name)
+    ).all()
+    return jsonify(exercises_schema.dump(exercises)), 200
+
+
+@api.get("/exercises/<int:id>")
+def get_exercise(id):
+    exercise = db.session.get(Exercise, id)
+    if not exercise:
+        return jsonify({"error": f"Exercise {id} not found."}), 404
+    return jsonify(exercise_detail_schema.dump(exercise)), 200
+
+
+@api.post("/exercises")
+def create_exercise():
+    data = exercise_schema.load(get_json())
+    exercise = Exercise(**data)
+    db.session.add(exercise)
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        return jsonify({"error": f"Exercise with name '{data['name']}' already exists."}), 409
+    return jsonify(exercise_schema.dump(exercise)), 201
+
+
+@api.delete("/exercises/<int:id>")
+def delete_exercise(id):
+    exercise = db.session.get(Exercise, id)
+    if not exercise:
+        return jsonify({"error": f"Exercise {id} not found."}), 404
+    db.session.delete(exercise)
+    db.session.commit()
+    return "", 204
