@@ -48,6 +48,10 @@ class WorkoutExerciseSchema(Schema):
             raise ValidationError("Provide at least one of 'reps' or 'duration_seconds'.")
 
 
+class WorkoutExerciseDetailSchema(WorkoutExerciseSchema):
+    exercise = fields.Nested(ExerciseSchema, dump_only=True)
+
+
 class WorkoutSchema(Schema):
     id = fields.Int(dump_only=True)
     date = fields.Date(required=True)
@@ -61,3 +65,29 @@ class WorkoutSchema(Schema):
         load_default=None,
         validate=validate.Length(max=2000),
     )
+
+
+class WorkoutDetailSchema(WorkoutSchema):
+    workout_exercises = fields.Nested(
+        WorkoutExerciseDetailSchema,
+        many=True,
+        dump_only=True,
+        exclude=("workout_id",),
+    )
+
+
+class ExerciseDetailSchema(ExerciseSchema):
+    workouts = fields.Nested(WorkoutSchema, many=True, dump_only=True)
+
+
+# Schema instances for convenient import
+exercise_schema = ExerciseSchema()
+exercises_schema = ExerciseSchema(many=True)
+exercise_detail_schema = ExerciseDetailSchema()
+
+workout_schema = WorkoutSchema()
+workouts_schema = WorkoutSchema(many=True)
+workout_detail_schema = WorkoutDetailSchema()
+
+workout_exercise_schema = WorkoutExerciseSchema()
+workout_exercise_detail_schema = WorkoutExerciseDetailSchema()
